@@ -1,5 +1,7 @@
 package com.github.TavstalDev.yggraLib.api;
 
+import org.bspfsystems.yamlconfiguration.configuration.ConfigurationSection;
+
 import java.util.List;
 
 /**
@@ -7,6 +9,8 @@ import java.util.List;
  * It is used to get values and to make sure default values or comments exist.
  */
 public interface IYggraConfig {
+
+    boolean exists(String path);
 
     /**
      * Gets a value from the configuration.
@@ -17,6 +21,8 @@ public interface IYggraConfig {
      * @return the stored value, or the default value if nothing is found
      */
     <T> T get(String path, T value);
+
+    ConfigurationSection getConfigSection(String path);
 
     /**
      * Sets a value in the configuration if it is missing or needs to be resolved.

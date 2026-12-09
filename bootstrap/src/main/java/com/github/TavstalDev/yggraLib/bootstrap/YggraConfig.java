@@ -2,6 +2,7 @@ package com.github.TavstalDev.yggraLib.bootstrap;
 
 import com.github.TavstalDev.yggraLib.api.IYggraConfig;
 import com.github.TavstalDev.yggraLib.api.IYggraPlugin;
+import org.bspfsystems.yamlconfiguration.configuration.ConfigurationSection;
 import org.bspfsystems.yamlconfiguration.file.YamlConfiguration;
 import org.jetbrains.annotations.Nullable;
 
@@ -118,6 +119,16 @@ public abstract class YggraConfig implements IYggraConfig {
 
     /** {@inheritDoc} */
     @Override
+    public boolean exists(String path) {
+        try {
+            return _yaml.contains(path);
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    /** {@inheritDoc} */
+    @Override
     public <T> T get(String path, T value) {
         try {
             @SuppressWarnings("unchecked") T local = (T) _yaml.get(path);
@@ -128,6 +139,12 @@ public abstract class YggraConfig implements IYggraConfig {
         } catch (Exception ignored) {
             return value;
         }
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public ConfigurationSection getConfigSection(String path) {
+        return _yaml.getConfigurationSection(path);
     }
 
     /** {@inheritDoc} */
