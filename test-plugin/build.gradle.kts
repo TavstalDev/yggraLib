@@ -31,11 +31,7 @@ dependencies {
     compileOnly("net.kyori:adventure-text-serializer-plain:${adventureApiVersion}")
     compileOnly("net.kyori:adventure-text-serializer-gson:${adventureApiVersion}")
 
-    compileOnly(project(":api"))
-    compileOnly(project(":bukkit"))
-    implementation(project(path = ":bootstrap", configuration = "shadow")) {
-        isTransitive = false
-    }
+    implementation(files("$rootDir/bootstrap/build/libs/yggraLib-${project.version}.jar"))
 }
 
 configurations.runtimeClasspath {
