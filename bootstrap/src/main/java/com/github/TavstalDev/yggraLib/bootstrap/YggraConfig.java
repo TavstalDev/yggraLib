@@ -2,6 +2,7 @@ package com.github.TavstalDev.yggraLib.bootstrap;
 
 import com.github.TavstalDev.yggraLib.api.IYggraConfig;
 import com.github.TavstalDev.yggraLib.api.IYggraPlugin;
+import com.github.TavstalDev.yggraLib.api.utils.ListUtil;
 import org.bspfsystems.yamlconfiguration.configuration.ConfigurationSection;
 import org.bspfsystems.yamlconfiguration.file.YamlConfiguration;
 import org.jetbrains.annotations.Nullable;
@@ -129,6 +130,48 @@ public abstract class YggraConfig implements IYggraConfig {
 
     /** {@inheritDoc} */
     @Override
+    public @Nullable String getString(String path, @Nullable String def) {
+        return _yaml.getString(path, def);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public int getInt(String path, int def) {
+       return _yaml.getInt(path, def);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public boolean getBoolean(String path, boolean def) {
+        return _yaml.getBoolean(path, def);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public double getDouble(String path, double def) {
+        return _yaml.getDouble(path, def);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public long getLong(String path, long def) {
+        return _yaml.getLong(path, def);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public @Nullable List<String> getStringList(String path) {
+        return _yaml.getStringList(path);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public @Nullable List<Integer> getIntList(String path) {
+        return _yaml.getIntList(path);
+    }
+
+    /** {@inheritDoc} */
+    @Override
     public <T> T get(String path, T value) {
         try {
             @SuppressWarnings("unchecked") T local = (T) _yaml.get(path);
@@ -182,8 +225,20 @@ public abstract class YggraConfig implements IYggraConfig {
 
     /** {@inheritDoc} */
     @Override
-    public void resolveComments(String path, List<String> comments) {
+    public void resolveComments(String path, String... comments) {
         if (_yaml.getComments(path).isEmpty())
-            _yaml.setComments(path, comments);
+            _yaml.setComments(path, ListUtil.of(comments));
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public <T> void set(String path, T value) {
+        _yaml.set(path, value);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public void remove(String path) {
+        _yaml.set(path, null);
     }
 }
