@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-09
+
+Adds configuration inspection helpers to the public config API.
+
+### Added
+
+- **Configuration API** - `IYggraConfig.exists(String)` for checking whether a path is present, and `IYggraConfig.getConfigSection(String)` for accessing nested configuration sections.
+
 ## [0.1.1] - 2026-11-26
 
 Expands multi-version support and refines the plugin lifecycle, item serialization, and optional service APIs.
@@ -67,6 +75,7 @@ Initial release.
 - **JitPack publishing** - The shaded `bootstrap` jar is published as `com.github.TavstalDev:yggraLib` for easy consumption from GitHub releases.
 - **Documentation and example** - Project README, Javadoc, MIT license, and a `test-plugin` module demonstrating the main features.
 
-[Unreleased]: https://github.com/TavstalDev/yggraLib/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/TavstalDev/yggraLib/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/TavstalDev/yggraLib/releases/tag/v0.1.2
 [0.1.1]: https://github.com/TavstalDev/yggraLib/releases/tag/v0.1.1
 [0.1.0]: https://github.com/TavstalDev/yggraLib/releases/tag/v0.1.0
