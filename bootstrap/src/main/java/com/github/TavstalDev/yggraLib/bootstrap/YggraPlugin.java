@@ -262,6 +262,20 @@ public abstract class YggraPlugin<TConfig extends IYggraConfig> extends JavaPlug
                 .relocate("com{}github{}cryptomorin", dependencyShadeGroup + ".XSeries")
                 .build());
 
+        // org.slf4j - Required for 1.8.8 support for some dependencies
+        try {
+            Class.forName("org.slf4j.LoggerFactory");
+            _logger.debug("slf4j is present, skipping loading it...");
+        }
+        catch (ClassNotFoundException ex) {
+            _logger.debug("slf4j is not present, loading it....");
+            libraryManager.loadLibrary(Library.builder()
+                    .groupId("org{}slf4j")
+                    .artifactId("slf4j-api")
+                    .version("1.7.36")
+                    .build());
+        }
+
         //#region Adventure-API
 
         try {
