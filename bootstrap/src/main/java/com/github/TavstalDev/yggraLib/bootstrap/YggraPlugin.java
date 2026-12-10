@@ -264,69 +264,90 @@ public abstract class YggraPlugin<TConfig extends IYggraConfig> extends JavaPlug
 
         //#region Adventure-API
 
-        // net.kyori:examination-api
-        libraryManager.loadLibrary(Library.builder()
-                .groupId("net{}kyori")
-                .artifactId("examination-api")
-                .version("1.3.0")
-                .relocate("net{}kyori", dependencyShadeGroup + ".kyori")
-                .build());
+        try {
+            Class.forName("net.kyori.adventure.text.ComponentLike");
+            _logger.debug("Kyori is present, skipping loading it...");
+        }
+        catch (ClassNotFoundException ex) {
+            _logger.debug("Kyori is not present, loading it....");
 
-        // net.kyori:examination-string
-        libraryManager.loadLibrary(Library.builder()
-                .groupId("net{}kyori")
-                .artifactId("examination-string")
-                .version("1.3.0")
-                .relocate("net{}kyori", dependencyShadeGroup + ".kyori")
-                .build());
+            // net.kyori:examination-api
+            libraryManager.loadLibrary(Library.builder()
+                    .groupId("net{}kyori")
+                    .artifactId("examination-api")
+                    .version("1.3.0")
+                    .build());
 
-        // net.kyori:adventure-key
-        libraryManager.loadLibrary(Library.builder()
-                .groupId("net{}kyori")
-                .artifactId("adventure-key")
-                .version("4.26.1")
-                .relocate("net{}kyori", dependencyShadeGroup + ".kyori")
-                .build());
+            // net.kyori:examination-string
+            libraryManager.loadLibrary(Library.builder()
+                    .groupId("net{}kyori")
+                    .artifactId("examination-string")
+                    .version("1.3.0")
+                    .build());
 
-        // net.kyori:adventure-api - Required for 1.8.8 support
-        libraryManager.loadLibrary(Library.builder()
-                .groupId("net{}kyori")
-                .artifactId("adventure-api")
-                .version("4.26.1")
-                .relocate("net{}kyori", dependencyShadeGroup + ".kyori")
-                .build());
+            // net.kyori:adventure-key
+            libraryManager.loadLibrary(Library.builder()
+                    .groupId("net{}kyori")
+                    .artifactId("adventure-key")
+                    .version("4.26.1")
+                    .build());
 
-        // net.kyori:adventure-text-serializer-legacy - Required for 1.8.8 support
-        libraryManager.loadLibrary(Library.builder()
-                .groupId("net{}kyori")
-                .artifactId("adventure-text-serializer-legacy")
-                .version("4.26.1")
-                .relocate("net{}kyori", dependencyShadeGroup + ".kyori")
-                .build());
+            // net.kyori:adventure-api - Required for 1.8.8 support
+            libraryManager.loadLibrary(Library.builder()
+                    .groupId("net{}kyori")
+                    .artifactId("adventure-api")
+                    .version("4.26.1")
+                    .build());
 
-        // net.kyori:adventure-text-minimessage - Required for 1.8.8 support
-        libraryManager.loadLibrary(Library.builder()
-                .groupId("net{}kyori")
-                .artifactId("adventure-text-minimessage")
-                .version("4.26.1")
-                .relocate("net{}kyori", dependencyShadeGroup + ".kyori")
-                .build());
+            // net.kyori:adventure-text-serializer-legacy - Required for 1.8.8 support
+            libraryManager.loadLibrary(Library.builder()
+                    .groupId("net{}kyori")
+                    .artifactId("adventure-text-serializer-legacy")
+                    .version("4.26.1")
+                    .build());
 
-        // net.kyori:adventure-text-serializer-plain - Required for 1.8.8 support
-        libraryManager.loadLibrary(Library.builder()
-                .groupId("net{}kyori")
-                .artifactId("adventure-text-serializer-plain")
-                .version("4.26.1")
-                .relocate("net{}kyori", dependencyShadeGroup + ".kyori")
-                .build());
+            // net.kyori:adventure-text-minimessage - Required for 1.8.8 support
+            libraryManager.loadLibrary(Library.builder()
+                    .groupId("net{}kyori")
+                    .artifactId("adventure-text-minimessage")
+                    .version("4.26.1")
+                    .build());
 
-        // net.kyori:adventure-text-serializer-gson - Required for 1.8.8 support
-        libraryManager.loadLibrary(Library.builder()
-                .groupId("net{}kyori")
-                .artifactId("adventure-text-serializer-gson")
-                .version("4.26.1")
-                .relocate("net{}kyori", dependencyShadeGroup + ".kyori")
-                .build());
+            // net.kyori:adventure-text-serializer-plain - Required for 1.8.8 support
+            libraryManager.loadLibrary(Library.builder()
+                    .groupId("net{}kyori")
+                    .artifactId("adventure-text-serializer-plain")
+                    .version("4.26.1")
+                    .build());
+
+            // net.kyori:adventure-text-serializer-gson - Required for 1.8.8 support
+            libraryManager.loadLibrary(Library.builder()
+                    .groupId("net{}kyori")
+                    .artifactId("adventure-text-serializer-gson")
+                    .version("4.26.1")
+                    .build());
+
+            // net.kyori:adventure-text-serializer-json - Required for 1.8.8 support
+            libraryManager.loadLibrary(Library.builder()
+                    .groupId("net{}kyori")
+                    .artifactId("adventure-text-serializer-json")
+                    .version("4.26.1")
+                    .build());
+
+            // net.kyori:option
+            libraryManager.loadLibrary(Library.builder()
+                    .groupId("net{}kyori")
+                    .artifactId("option")
+                    .version("1.1.0")
+                    .build());
+
+            // net.kyori:adventure-text-serializer-commons
+            libraryManager.loadLibrary(Library.builder()
+                    .groupId("net{}kyori")
+                    .artifactId("adventure-text-serializer-commons")
+                    .version("4.26.1")
+                    .build());
+        }
 
         //#endregion
     }
