@@ -76,7 +76,7 @@ public class ItemStackAccessor_old implements IItemStackAccessor {
             return;
         }
         String rawName = AdventureUtils.toLegacy(displayName);
-        meta.setDisplayName(rawName);
+        meta.setDisplayName("§r" + rawName);
         itemStack.setItemMeta(meta);
     }
 
