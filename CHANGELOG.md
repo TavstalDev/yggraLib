@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-10
+
+Expands the configuration API and fixes library loading and legacy item display formatting.
+
+### Added
+
+- **Configuration API** - Typed getters and mutation helpers for reading and updating configuration values.
+
+### Fixed
+
+- Only load Kyori Adventure libraries when they are not already available at runtime.
+- Prefix legacy item display names with a reset formatting code to prevent style bleed.
+
 ## [0.1.2] - 2026-12-09
 
 Adds configuration inspection helpers to the public config API.
@@ -75,7 +88,8 @@ Initial release.
 - **JitPack publishing** - The shaded `bootstrap` jar is published as `com.github.TavstalDev:yggraLib` for easy consumption from GitHub releases.
 - **Documentation and example** - Project README, Javadoc, MIT license, and a `test-plugin` module demonstrating the main features.
 
-[Unreleased]: https://github.com/TavstalDev/yggraLib/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/TavstalDev/yggraLib/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/TavstalDev/yggraLib/releases/tag/v0.1.3
 [0.1.2]: https://github.com/TavstalDev/yggraLib/releases/tag/v0.1.2
 [0.1.1]: https://github.com/TavstalDev/yggraLib/releases/tag/v0.1.1
 [0.1.0]: https://github.com/TavstalDev/yggraLib/releases/tag/v0.1.0
