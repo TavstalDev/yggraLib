@@ -200,6 +200,10 @@ public class DatabaseHelper {
                     value = enumValue;
                 }
             }
+            else if (value instanceof Number) {
+                if (fieldType == boolean.class || fieldType == Boolean.class)
+                    value = ((Number) value).intValue() != 0;
+            }
             else if (value instanceof Boolean) {
                 field.set(entity, (Boolean)value);
             }
