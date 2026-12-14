@@ -56,10 +56,25 @@ public class DatabaseHelper {
             {
                 return "REAL";
             }
+            case "short":
+            case "java.lang.Short": {
+                return "SMALLINT";
+            }
             case "java.time.Instant":
             case "java.time.LocalDateTime":
             {
                 return "DATETIME";
+            }
+            case "java.time.LocalDate": {
+                return "DATE";
+            }
+            case "java.time.LocalTime": {
+                return "TIME";
+            }
+            case "[B":
+            case "[Ljava.lang.Byte;":
+            {
+                return "MEDIUMBLOB";
             }
             default: {
                 throw new IllegalArgumentException("Unsupported field type: " + field.getType().getName());
@@ -111,6 +126,10 @@ public class DatabaseHelper {
             {
                 return "REAL";
             }
+            case "short":
+            case "java.lang.Short": {
+                return "SMALLINT";
+            }
             case "java.time.Instant":
             {
                 return "TIMESTAMPTZ";
@@ -118,6 +137,17 @@ public class DatabaseHelper {
             case "java.time.LocalDateTime":
             {
                 return "TIMESTAMP";
+            }
+            case "java.time.LocalDate": {
+                return "DATE";
+            }
+            case "java.time.LocalTime": {
+                return "TIME";
+            }
+            case "[B":
+            case "[Ljava.lang.Byte;":
+            {
+                return "BYTEA";
             }
             default: {
                 throw new IllegalArgumentException("Unsupported field type: " + field.getType().getName());
