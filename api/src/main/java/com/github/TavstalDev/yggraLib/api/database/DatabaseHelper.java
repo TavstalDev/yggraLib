@@ -200,6 +200,9 @@ public class DatabaseHelper {
                     value = enumValue;
                 }
             }
+            else if (value instanceof Boolean) {
+                field.set(entity, (Boolean)value);
+            }
             else if (value instanceof java.sql.Timestamp) {
                 java.sql.Timestamp sqlTimestamp = (java.sql.Timestamp)value;
                 if (fieldType == LocalDateTime.class) {
