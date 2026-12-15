@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-15
+
+Improves database type mapping and fixes logging and library loading behavior.
+
+### Added
+
+- **Database type mappings** - Support for `short`/`Short`, `LocalDate`, `LocalTime`, and byte array (`byte[]`/`Byte[]`) fields in SQL type mapping.
+
+### Fixed
+
+- Map boolean and numeric database values correctly to boolean entity fields in `DatabaseHelper`.
+- Use the root logger in `YggraLogger`.
+- Only load SLF4J at runtime when it is not already available.
+
 ## [0.1.3] - 2026-12-10
 
 Expands the configuration API and fixes library loading and legacy item display formatting.
@@ -88,7 +102,8 @@ Initial release.
 - **JitPack publishing** - The shaded `bootstrap` jar is published as `com.github.TavstalDev:yggraLib` for easy consumption from GitHub releases.
 - **Documentation and example** - Project README, Javadoc, MIT license, and a `test-plugin` module demonstrating the main features.
 
-[Unreleased]: https://github.com/TavstalDev/yggraLib/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/TavstalDev/yggraLib/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/TavstalDev/yggraLib/releases/tag/v0.1.4
 [0.1.3]: https://github.com/TavstalDev/yggraLib/releases/tag/v0.1.3
 [0.1.2]: https://github.com/TavstalDev/yggraLib/releases/tag/v0.1.2
 [0.1.1]: https://github.com/TavstalDev/yggraLib/releases/tag/v0.1.1
