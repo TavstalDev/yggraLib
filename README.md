@@ -1,12 +1,12 @@
 # yggraLib
 
-![Release (latest by date)](https://img.shields.io/github/v/release/TavstalDev/yggraLib?style=plastic-square)
-![Workflow Status](https://img.shields.io/github/actions/workflow/status/TavstalDev/yggraLib/release.yml?branch=stable&label=build&style=plastic-square)
-![License](https://img.shields.io/github/license/TavstalDev/yggraLib?style=plastic-square)
+![Workflow](https://img.shields.io/github/actions/workflow/status/TavstalDev/yggraLib/release.yml?branch=stable&label=build&style=plastic-square)
+![CodeFactor](https://www.codefactor.io/repository/github/TavstalDev/yggraLib/badge)
+![Release](https://img.shields.io/github/v/release/TavstalDev/yggraLib?style=plastic-square)
 ![Downloads](https://img.shields.io/github/downloads/TavstalDev/yggraLib/total?style=plastic-square)
-![Stars](https://img.shields.io/github/stars/TavstalDev/yggraLib?style=plastic-square)
 ![Issues](https://img.shields.io/github/issues/TavstalDev/yggraLib?style=plastic-square)
-![Forks](https://img.shields.io/github/forks/TavstalDev/yggraLib?style=plastic-square)
+![Code Size](https://img.shields.io/github/languages/code-size/TavstalDev/yggraLib)
+![License](https://img.shields.io/github/license/TavstalDev/yggraLib)
 
 A library for building Minecraft plugins that work across many server versions.
 
