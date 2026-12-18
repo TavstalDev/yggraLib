@@ -12,7 +12,6 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.intellij.lang.annotations.RegExp;
 import org.jetbrains.annotations.NotNull;
-import org.jspecify.annotations.NonNull;
 
 import java.util.Map;
 import java.util.Set;
@@ -65,12 +64,12 @@ public class ChatService_old implements IChatService {
     }
 
     /** {@inheritDoc} */
-    public void sendRichMsg(@NonNull Player player, @NonNull String message) {
+    public void sendRichMsg(@NotNull Player player, @NotNull String message) {
         player.sendMessage(AdventureUtils.toLegacy(AdventureUtils.parse(this.plugin.replacePlaceholders(message))));
     }
 
     /** {@inheritDoc} */
-    public void sendRichMsg(@NonNull Player player, @NonNull String message, @NonNull Map<String, Object> parameters) {
+    public void sendRichMsg(@NotNull Player player, @NotNull String message, @NotNull Map<String, Object> parameters) {
         String rawMessage = message;
 
         // Get the keys
@@ -88,19 +87,19 @@ public class ChatService_old implements IChatService {
     }
 
     /** {@inheritDoc} */
-    public void sendLocalizedMsg(@NonNull Player player, @NonNull String key) {
+    public void sendLocalizedMsg(@NotNull Player player, @NotNull String key) {
         String rawMessage = translator.localize(player.getUniqueId(), key);
         sendRichMsg(player, plugin.replacePlaceholders(rawMessage));
     }
 
     /** {@inheritDoc} */
-    public void sendLocalizedMsg(@NonNull Player player, @NonNull String key, @NonNull Map<String, Object> parameters) {
+    public void sendLocalizedMsg(@NotNull Player player, @NotNull String key, @NotNull Map<String, Object> parameters) {
         String rawMessage = translator.localize(player.getUniqueId(), key, parameters);
         sendRichMsg(player, plugin.replacePlaceholders(rawMessage));
     }
 
     /** {@inheritDoc} */
-    public void sendCommandReply(CommandSender sender, @NonNull String key) {
+    public void sendCommandReply(CommandSender sender, @NotNull String key) {
         if (sender instanceof Player) {
             Player player = (Player)sender;
             // Send a localized message to the player
@@ -112,7 +111,7 @@ public class ChatService_old implements IChatService {
     }
 
     /** {@inheritDoc} */
-    public void sendCommandReply(CommandSender sender, @NonNull String key, Map<String, Object> parameters) {
+    public void sendCommandReply(CommandSender sender, @NotNull String key, Map<String, Object> parameters) {
         if (sender instanceof Player) {
             Player player = (Player)sender;
             // Send a localized message with parameters to the player

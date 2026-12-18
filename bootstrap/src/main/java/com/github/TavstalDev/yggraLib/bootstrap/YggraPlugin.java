@@ -20,8 +20,8 @@ import org.bstats.bukkit.Metrics;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jspecify.annotations.NonNull;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -101,7 +101,7 @@ public abstract class YggraPlugin<TConfig extends IYggraConfig> extends JavaPlug
 
     /** {@inheritDoc} */
     @Override
-    public @org.jspecify.annotations.Nullable <T> T getService(Class<T> clazz) {
+    public @Nullable <T> T getService(Class<T> clazz) {
         Object obj = _serviceCollection.get(clazz);
         if (obj == null)
             return null;
@@ -473,7 +473,7 @@ public abstract class YggraPlugin<TConfig extends IYggraConfig> extends JavaPlug
 
     /** {@inheritDoc} */
     @Override
-    public @NonNull String replacePlaceholders(@NonNull String message) {
+    public @NotNull String replacePlaceholders(@NotNull String message) {
         return message.replace("%prefix%", Objects.requireNonNull(config().get("general.prefix", "")));
     }
 
@@ -550,7 +550,7 @@ public abstract class YggraPlugin<TConfig extends IYggraConfig> extends JavaPlug
      * @return the fully qualified platform implementation class name
      * @throws RuntimeException if the current Minecraft version is not supported
      */
-    private static @NonNull String getImplClassName() {
+    private static @NotNull String getImplClassName() {
         String implClassName;
 
         if (VersionUtils.isAtLeast(1, 21, 5))
