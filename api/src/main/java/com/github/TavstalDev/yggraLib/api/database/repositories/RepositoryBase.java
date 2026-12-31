@@ -539,14 +539,16 @@ public abstract class RepositoryBase<ID, T> implements IRepository<ID, T> {
             setStatementParameters(statement, args);
 
             if (cacheEnabled) {
+                boolean found = false;
                 try (ResultSet rs = statement.executeQuery()) {
                     while (rs.next()) {
+                        found = true;
                         String id = rs.getString(1);
                         cache.evict(entityCacheKey(id));
                     }
                 }
                 evictAllCaches(null);
-                return true;
+                return found;
             }
             return statement.executeUpdate() > 0;
         }
