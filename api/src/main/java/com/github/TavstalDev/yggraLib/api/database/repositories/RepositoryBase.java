@@ -1,5 +1,6 @@
 package com.github.TavstalDev.yggraLib.api.database.repositories;
 
+import com.github.TavstalDev.yggraLib.api.database.QueryCriteriaGroup;
 import com.zaxxer.hikari.HikariDataSource;
 import com.github.TavstalDev.yggraLib.api.cache.ICache;
 import com.github.TavstalDev.yggraLib.api.database.DatabaseHelper;
@@ -225,7 +226,7 @@ public abstract class RepositoryBase<ID, T> implements IRepository<ID, T> {
                     Object id = idField.get(entity);
                     //noinspection unchecked
                     evictAllCaches((ID) id);
-                    cache.put("db:" + tableName + ":" + idField.get(entity), entity, cacheDuration);
+                    cache.put(entityCacheKey(id), entity, cacheDuration);
                 }
                 return true;
             }
@@ -239,7 +240,7 @@ public abstract class RepositoryBase<ID, T> implements IRepository<ID, T> {
     /** {@inheritDoc} */
     @Override
     public @Nullable T findById(ID id) {
-        String cacheKey = "db:" + tableName + ":" + id.toString();
+        String cacheKey = entityCacheKey(id);
         if (cacheEnabled) {
             T cachedEntity = cache.get(cacheKey, entityClass);
             if (cachedEntity != null) {
@@ -257,13 +258,7 @@ public abstract class RepositoryBase<ID, T> implements IRepository<ID, T> {
                 setStatementParameter(statement, 1, id);
                 try (ResultSet resultSet = statement.executeQuery()) {
                     if (resultSet.next()) {
-                        T entity = entityClass.getDeclaredConstructor().newInstance();
-                        for (Map.Entry<String, Field> entry : columnToFieldMap.entrySet()) {
-                            String columnName = entry.getKey();
-                            Field field = entry.getValue();
-                            Object value = resultSet.getObject(columnName);
-                            DatabaseHelper.setValueSafely(entity, field, value);
-                        }
+                        T entity = mapEntity(resultSet);
                         if (cacheEnabled) {
                             cache.put(cacheKey, entity, cacheDuration);
                         }
@@ -281,55 +276,38 @@ public abstract class RepositoryBase<ID, T> implements IRepository<ID, T> {
 
     /** {@inheritDoc} */
     @Override
-    @SuppressWarnings("unchecked")
     public @Nullable List<T> findByCriteria(@Nullable String cacheKey, QueryCondition... conditions) {
         if (conditions == null || conditions.length == 0) {
             return new ArrayList<>();
         }
 
-        String finalCacheKey = "";
-        if (cacheEnabled && cacheKey != null) {
-            finalCacheKey = "db:" + tableName + ":" + cacheKey;
-            Class<T[]> arrayClass = (Class<T[]>) Array.newInstance(entityClass, 0).getClass();
-            T[] cachedArray = cache.get(finalCacheKey, arrayClass);
-            if (cachedArray != null) {
-                return Arrays.asList(cachedArray);
-            }
-        }
-
         List<Object> argsList = new ArrayList<>(conditions.length);
-
-        String whereClause = Arrays.stream(conditions)
-                .map(cond -> {
-                    argsList.add(cond.value);
-                    return cond.columnName + " " + cond.operator.getSqlOperator() + " ?";
-                })
-                .collect(Collectors.joining(" AND "));
-
+        String whereClause = buildWhereClause(conditions, argsList);
         Object[] args = argsList.toArray();
 
-        String dynamicSql = "SELECT * FROM " + tableName +  " WHERE " + whereClause + ";";
-
-        List<T> result = this.query(dynamicSql, args);
-        if (cacheEnabled && result != null && !result.isEmpty() && !finalCacheKey.isEmpty()) {
-            criteriaCacheKeys.add(finalCacheKey);
-            cache.put(finalCacheKey, result.toArray((T[])Array.newInstance(entityClass, result.size())), cacheDuration);
-        }
-
-        return result;
+        return findByCriteriaInternal(cacheKey, whereClause, args);
     }
 
     /** {@inheritDoc} */
     @Override
-    @SuppressWarnings("unchecked")
+    public @Nullable List<T> findByCriteria(@Nullable String cacheKey, QueryCriteriaGroup... conditions) {
+        if (conditions == null || conditions.length == 0)
+            return new ArrayList<>();
+
+        List<Object> argsList = new ArrayList<>(conditions.length);
+        String whereClause = buildWhereClause(conditions, argsList);
+        Object[] args = argsList.toArray();
+
+        return findByCriteriaInternal(cacheKey, whereClause, args);
+    }
+
+    /** {@inheritDoc} */
+    @Override
     public @Nullable List<T> findAll() {
-        String cacheKey = "db:" + tableName + ":all";
-        if (cacheEnabled) {
-            Class<T[]> arrayClass = (Class<T[]>) Array.newInstance(entityClass, 0).getClass();
-            T[] cachedArray = cache.get(cacheKey, arrayClass);
-            if (cachedArray != null) {
-                return Arrays.asList(cachedArray);
-            }
+        String cacheKey = buildCacheKey("all");
+        List<T> cachedEntities = getCachedEntities(cacheKey);
+        if (cachedEntities != null) {
+            return cachedEntities;
         }
 
         try (Connection connection = dataSource.getConnection()) {
@@ -342,17 +320,10 @@ public abstract class RepositoryBase<ID, T> implements IRepository<ID, T> {
                  ResultSet resultSet = statement.executeQuery()) {
                 List<T> entities = new ArrayList<>();
                 while (resultSet.next()) {
-                    T entity = entityClass.getDeclaredConstructor().newInstance();
-                    for (Map.Entry<String, Field> entry : columnToFieldMap.entrySet()) {
-                        String columnName = entry.getKey();
-                        Field field = entry.getValue();
-                        Object value = resultSet.getObject(columnName);
-                        DatabaseHelper.setValueSafely(entity, field, value);
-                    }
-                    entities.add(entity);
+                    entities.add(mapEntity(resultSet));
                 }
                 if (cacheEnabled) {
-                    cache.put(cacheKey, entities.toArray((T[]) Array.newInstance(entityClass, entities.size())), cacheDuration);
+                    cacheEntities(cacheKey, entities);
                 }
                 return entities;
             }
@@ -387,7 +358,7 @@ public abstract class RepositoryBase<ID, T> implements IRepository<ID, T> {
                 if (statement.executeUpdate() > 0) {
                     if (cacheEnabled) {
                         evictAllCaches(id);
-                        cache.put("db:" + tableName + ":" + id, entity, cacheDuration);
+                        cache.put(entityCacheKey(id), entity, cacheDuration);
                     }
                     return true;
                 }
@@ -447,35 +418,29 @@ public abstract class RepositoryBase<ID, T> implements IRepository<ID, T> {
             return false;
 
         List<Object> argsList = new ArrayList<>(conditions.length);
-
-        String whereClause = Arrays.stream(conditions)
-                .map(cond -> {
-                    argsList.add(cond.value);
-                    return cond.columnName + " " + cond.operator.getSqlOperator() + " ?";
-                })
-                .collect(Collectors.joining(" AND "));
-
+        String whereClause = buildWhereClause(conditions, argsList);
         Object[] args = argsList.toArray();
 
+        return executeDeleteByCriteria(whereClause, args);
+    }
 
-        try (Connection connection = dataSource.getConnection()) {
-            if (connection == null) {
-                logger.error("Failed to create database connection for existsById.");
-                return false;
-            }
-
-            return performDeleteByCriteria(connection, whereClause, args);
-        }
-        catch (Exception ex) {
-            logger.error("Failed to delete entity by criteria from the database", ex);
+    /** {@inheritDoc} */
+    @Override
+    public boolean deleteByCriteria(QueryCriteriaGroup... conditions) {
+        if (conditions == null || conditions.length == 0)
             return false;
-        }
+
+        List<Object> argsList = new ArrayList<>(conditions.length);
+        String whereClause = buildWhereClause(conditions, argsList);
+        Object[] args = argsList.toArray();
+
+        return executeDeleteByCriteria(whereClause, args);
     }
 
     /** {@inheritDoc} */
     @Override
     public boolean existsById(ID id) {
-        String cacheKey = "db:" + tableName + ":" + id;
+        String cacheKey = entityCacheKey(id);
         T cachedEntity = cache.get(cacheKey, entityClass);
         if (cachedEntity != null) {
             return true;
@@ -544,24 +509,11 @@ public abstract class RepositoryBase<ID, T> implements IRepository<ID, T> {
             }
 
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
-                for (int i = 0; i < args.length; i++) {
-                    setStatementParameter(statement, i + 1, args[i]);
-                }
+                setStatementParameters(statement, args);
 
                 try (ResultSet resultSet = statement.executeQuery()) {
                     while (resultSet.next()) {
-                        T entity = entityClass.getDeclaredConstructor().newInstance();
-
-                        for (Map.Entry<String, Field> entry : columnToFieldMap.entrySet()) {
-                            String columnName = entry.getKey();
-                            Field field = entry.getValue();
-
-                            Object value = resultSet.getObject(columnName);
-                            if (value != null) {
-                                DatabaseHelper.setValueSafely(entity, field, value);
-                            }
-                        }
-                        results.add(entity);
+                        results.add(mapEntity(resultSet));
                     }
                 }
             }
@@ -584,16 +536,13 @@ public abstract class RepositoryBase<ID, T> implements IRepository<ID, T> {
         String dynamicSql = "DELETE FROM " + tableName + " WHERE " + whereClause + " RETURNING " + idColumn + ";";
 
         try (PreparedStatement statement = connection.prepareStatement(dynamicSql)) {
-
-            for (int i = 0; i < args.length; i++) {
-                setStatementParameter(statement, i + 1, args[i]);
-            }
+            setStatementParameters(statement, args);
 
             if (cacheEnabled) {
                 try (ResultSet rs = statement.executeQuery()) {
                     while (rs.next()) {
                         String id = rs.getString(1);
-                        cache.evict("db:" + tableName + ":" + id);
+                        cache.evict(entityCacheKey(id));
                     }
                 }
                 evictAllCaches(null);
@@ -624,28 +573,27 @@ public abstract class RepositoryBase<ID, T> implements IRepository<ID, T> {
             List<Object> ids = new ArrayList<>();
 
             try (PreparedStatement select = connection.prepareStatement(selectSql)) {
-                for (int i = 0; i < args.length; i++)
-                    setStatementParameter(select, i + 1, args[i]);
+                setStatementParameters(select, args);
                 try (ResultSet rs = select.executeQuery()) {
                     while (rs.next())
                         ids.add(rs.getObject(1));
                 }
             }
 
+            int result;
             try (PreparedStatement delete = connection.prepareStatement(deleteSql)) {
-                for (int i = 0; i < args.length; i++)
-                    setStatementParameter(delete, i + 1, args[i]);
-                delete.executeUpdate();
+                setStatementParameters(delete, args);
+                result = delete.executeUpdate();
             }
 
             connection.commit();
 
             if (cacheEnabled) {
                 // Evict collected IDs
-                ids.forEach(id -> cache.evict("db:" + tableName + ":" + id));
+                ids.forEach(id -> cache.evict(entityCacheKey(id)));
                 evictAllCaches(null);
             }
-            return true;
+            return result > 0;
 
         } catch (Exception ex) {
             connection.rollback();
@@ -664,11 +612,182 @@ public abstract class RepositoryBase<ID, T> implements IRepository<ID, T> {
      */
     protected void evictAllCaches(@Nullable ID id) {
         if (id != null)
-            cache.evict("db:" + tableName + ":" + id);
-        cache.evict("db:" + tableName + ":all");
+            cache.evict(entityCacheKey(id));
+        cache.evict(entityCacheKey("all"));
         for (String key : criteriaCacheKeys) {
             cache.evict(key);
         }
         criteriaCacheKeys.clear();
+    }
+
+    /**
+     * Builds the SQL fragment and parameter for a single query condition.
+     *
+     * @param condition the condition to convert
+     * @param argsList  the list collecting the parameter values
+     * @return the SQL fragment for the condition
+     */
+    private String buildConditionSql(QueryCondition condition, List<Object> argsList) {
+        argsList.add(condition.getValue());
+        return condition.getColumnName() + " " + condition.getOperator().getSqlOperator() + " ?";
+    }
+
+    /**
+     * Builds a WHERE clause by joining conditions with {@code AND}.
+     *
+     * @param conditions the conditions to include
+     * @param argsList   the list collecting the parameter values
+     * @return the WHERE clause without the {@code WHERE} keyword
+     */
+    private String buildWhereClause(QueryCondition[] conditions, List<Object> argsList) {
+        return Arrays.stream(conditions)
+                .map(cond -> buildConditionSql(cond, argsList))
+                .collect(Collectors.joining(" AND "));
+    }
+
+    /**
+     * Builds a WHERE clause by joining criteria groups with {@code OR}.
+     *
+     * @param conditions the criteria groups to include
+     * @param argsList   the list collecting the parameter values
+     * @return the WHERE clause without the {@code WHERE} keyword
+     */
+    private String buildWhereClause(QueryCriteriaGroup[] conditions, List<Object> argsList) {
+        return Arrays.stream(conditions)
+                .map(cond ->
+                        cond.getConditions().stream()
+                                .map(x -> buildConditionSql(x, argsList))
+                                .collect(Collectors.joining(String.format(" %s ", cond.getLogic().getSqlLogic()))))
+                .collect(Collectors.joining(" OR "));
+    }
+
+    /**
+     * Builds the cache key for an entity ID.
+     *
+     * @param id the entity ID
+     * @return the full cache key
+     */
+    private String entityCacheKey(Object id) {
+        return "db:" + tableName + ":" + id;
+    }
+
+    /**
+     * Builds the cache key for a criteria query, or an empty string if caching is skipped.
+     *
+     * @param cacheKey the caller-provided cache key
+     * @return the full cache key, or an empty string
+     */
+    private String buildCacheKey(@Nullable String cacheKey) {
+        if (cacheEnabled && cacheKey != null) {
+            return entityCacheKey(cacheKey);
+        }
+        return "";
+    }
+
+    /**
+     * Returns cached entities stored as an array under the given key.
+     *
+     * @param cacheKey the cache key to look up
+     * @return the cached entities, or {@code null} if absent or caching is disabled
+     */
+    @SuppressWarnings("unchecked")
+    private @Nullable List<T> getCachedEntities(String cacheKey) {
+        if (!cacheEnabled || cacheKey.isEmpty()) {
+            return null;
+        }
+        Class<T[]> arrayClass = (Class<T[]>) Array.newInstance(entityClass, 0).getClass();
+        T[] cachedArray = cache.get(cacheKey, arrayClass);
+        if (cachedArray != null) {
+            return Arrays.asList(cachedArray);
+        }
+        return null;
+    }
+
+    /**
+     * Stores entities as an array under the given cache key.
+     *
+     * @param cacheKey the cache key to store under
+     * @param entities the entities to cache
+     */
+    @SuppressWarnings("unchecked")
+    private void cacheEntities(String cacheKey, List<T> entities) {
+        cache.put(cacheKey, entities.toArray((T[]) Array.newInstance(entityClass, entities.size())), cacheDuration);
+    }
+
+    /**
+     * Runs a criteria SELECT query, checking and populating the cache when enabled.
+     *
+     * @param cacheKey    the optional caller-provided cache key
+     * @param whereClause the SQL WHERE clause without the {@code WHERE} keyword
+     * @param args        the parameter values for the WHERE clause
+     * @return a list of matching entities, or {@code null} if the query failed
+     */
+    private @Nullable List<T> findByCriteriaInternal(@Nullable String cacheKey, String whereClause, Object[] args) {
+        String finalCacheKey = buildCacheKey(cacheKey);
+        List<T> cachedResult = getCachedEntities(finalCacheKey);
+        if (cachedResult != null) {
+            return cachedResult;
+        }
+
+        String dynamicSql = "SELECT * FROM " + tableName + " WHERE " + whereClause + ";";
+        List<T> result = this.query(dynamicSql, args);
+        if (cacheEnabled && result != null && !result.isEmpty() && !finalCacheKey.isEmpty()) {
+            criteriaCacheKeys.add(finalCacheKey);
+            cacheEntities(finalCacheKey, result);
+        }
+        return result;
+    }
+
+    /**
+     * Deletes entities matching the given WHERE clause using the dialect-specific delete helper.
+     *
+     * @param whereClause the SQL WHERE clause without the {@code WHERE} keyword
+     * @param args        the parameter values for the WHERE clause
+     * @return {@code true} if delete completed successfully, otherwise {@code false}
+     */
+    private boolean executeDeleteByCriteria(String whereClause, Object[] args) {
+        try (Connection connection = dataSource.getConnection()) {
+            if (connection == null) {
+                logger.error("Failed to create database connection for existsById.");
+                return false;
+            }
+
+            return performDeleteByCriteria(connection, whereClause, args);
+        }
+        catch (Exception ex) {
+            logger.error("Failed to delete entity by criteria from the database", ex);
+            return false;
+        }
+    }
+
+    /**
+     * Creates an entity and populates its fields from the current row of a result set.
+     *
+     * @param resultSet the result set positioned on the row to map
+     * @return the mapped entity
+     * @throws Exception if the entity cannot be instantiated or its fields cannot be set
+     */
+    private T mapEntity(ResultSet resultSet) throws Exception {
+        T entity = entityClass.getDeclaredConstructor().newInstance();
+        for (Map.Entry<String, Field> entry : columnToFieldMap.entrySet()) {
+            String columnName = entry.getKey();
+            Field field = entry.getValue();
+            Object value = resultSet.getObject(columnName);
+            DatabaseHelper.setValueSafely(entity, field, value);
+        }
+        return entity;
+    }
+
+    /**
+     * Binds parameter values to a prepared statement in order.
+     *
+     * @param statement the prepared statement
+     * @param args      the parameter values to bind
+     * @throws SQLException if setting a parameter fails
+     */
+    private void setStatementParameters(PreparedStatement statement, Object[] args) throws SQLException {
+        for (int i = 0; i < args.length; i++) {
+            setStatementParameter(statement, i + 1, args[i]);
+        }
     }
 }
