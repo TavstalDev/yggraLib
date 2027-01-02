@@ -7,7 +7,12 @@ import com.github.TavstalDev.yggraLib.api.logger.YggraLogger;
 import dev.triumphteam.gui.guis.GuiListener;
 import dev.triumphteam.gui.guis.InteractionModifierListener;
 import org.bukkit.Bukkit;
+import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.player.PlayerInventoryEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
 
@@ -18,7 +23,7 @@ import java.util.UUID;
 /**
  * Manages GUI menu registration, caching, opening, closing, and refresh for players.
  */
-public class GuiService implements IGuiService {
+public class GuiService implements IGuiService, Listener {
     private final YggraLogger logger;
     private final ICache cache;
     @SuppressWarnings("FieldCanBeLocal")
@@ -36,38 +41,49 @@ public class GuiService implements IGuiService {
         this.cache = cache;
         this.logger = plugin.logger().withModule(this.getClass());
 
+        JavaPlugin javaPlugin = (JavaPlugin) plugin;
         if (!plugin.isGuiInitialized()) {
-            JavaPlugin javaPlugin = (JavaPlugin)plugin;
             Bukkit.getPluginManager().registerEvents(new InteractionModifierListener(), javaPlugin);
             Bukkit.getPluginManager().registerEvents(new GuiListener(), javaPlugin);
             plugin.setIsGuiInitialized(true);
         }
+        Bukkit.getPluginManager().registerEvents(this, javaPlugin);
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     public void register(GuiBase menuBase) {
         _registeredMenus.put(menuBase.id, menuBase);
         logger.debug("Registered menu with ID: " + menuBase.id);
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     public void unregister(String id) {
         _registeredMenus.remove(id);
         logger.debug("Unregistered menu with ID: " + id);
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     public void unregister(GuiBase menuBase) {
         unregister(menuBase.id);
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     public void unregisterAll() {
-       _registeredMenus.clear();
-       logger.debug("Unregistered all menus.");
+        _registeredMenus.clear();
+        logger.debug("Unregistered all menus.");
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     public void open(Player player, String menuId, @Nullable Object... args) {
         String cacheKey = getPlayerCacheKey(player);
         GuiBase menuBase = _registeredMenus.get(menuId);
@@ -82,8 +98,7 @@ public class GuiService implements IGuiService {
             menuBase.onOpen(player, args);
             _playersWithOpenMenus.put(player.getUniqueId(), menuId);
             return;
-        }
-        else if (playerMenus == null) {
+        } else if (playerMenus == null) {
             playerMenus = new HashMap<>();
         }
 
@@ -99,9 +114,10 @@ public class GuiService implements IGuiService {
         _playersWithOpenMenus.put(player.getUniqueId(), menuId);
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     public void close(Player player, boolean openingAnotherMenu) {
-        player.closeInventory();
         String openedId = _playersWithOpenMenus.get(player.getUniqueId());
         if (openedId != null) {
             GuiBase menuBase = _registeredMenus.get(openedId);
@@ -112,10 +128,14 @@ public class GuiService implements IGuiService {
 
         if (openingAnotherMenu)
             return;
+
         _playersWithOpenMenus.remove(player.getUniqueId());
+        player.closeInventory();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     public void closeAll() {
         for (UUID playerId : _playersWithOpenMenus.keySet()) {
             Player player = Bukkit.getServer().getPlayer(playerId);
@@ -125,20 +145,26 @@ public class GuiService implements IGuiService {
         }
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     public void invalidateCache(Player player) {
         String cacheKey = getPlayerCacheKey(player);
         cache.evict(cacheKey);
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     public void invalidateAllCaches() {
         for (Player player : Bukkit.getServer().getOnlinePlayers()) {
             invalidateCache(player);
         }
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     public void refresh(Player player, String menuId) {
         String cacheKey = getPlayerCacheKey(player);
         @SuppressWarnings("unchecked")
@@ -154,7 +180,9 @@ public class GuiService implements IGuiService {
         menuBase.refresh(player, menu);
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     public @Nullable BaseGui getMenu(Player player, String menuId) {
         String cacheKey = getPlayerCacheKey(player);
         @SuppressWarnings("unchecked")
@@ -165,7 +193,9 @@ public class GuiService implements IGuiService {
         return null;
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     public boolean hasMenuOpen(Player player) {
         return _playersWithOpenMenus.containsKey(player.getUniqueId());
     }
@@ -178,5 +208,24 @@ public class GuiService implements IGuiService {
      */
     private String getPlayerCacheKey(Player player) {
         return "menu_caches_" + player.getUniqueId();
+    }
+
+    @EventHandler
+    public void onInventoryClose(InventoryCloseEvent event) {
+        HumanEntity human = event.getPlayer();
+        if (!(human instanceof Player))
+            return;
+        Player player = (Player) human;
+
+        String openedId = _playersWithOpenMenus.get(player.getUniqueId());
+        if (openedId == null)
+            return;
+
+        GuiBase menuBase = _registeredMenus.get(openedId);
+        if (menuBase == null)
+            return;
+
+        menuBase.onClose(player);
+        _playersWithOpenMenus.remove(player.getUniqueId());
     }
 }
