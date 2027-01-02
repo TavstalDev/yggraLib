@@ -263,106 +263,20 @@ public abstract class YggraPlugin<TConfig extends IYggraConfig> extends JavaPlug
                 .build());
 
         // org.slf4j - Required for 1.8.8 support for some dependencies
-        try {
-            Class.forName("org.slf4j.LoggerFactory");
-            _logger.debug("slf4j is present, skipping loading it...");
-        }
-        catch (ClassNotFoundException ex) {
-            _logger.debug("slf4j is not present, loading it....");
-            libraryManager.loadLibrary(Library.builder()
-                    .groupId("org{}slf4j")
-                    .artifactId("slf4j-api")
-                    .version("1.7.36")
-                    .build());
-        }
+        loadIfMissing("org.slf4j.LoggerFactory", "org{}slf4j", "slf4j-api", "1.7.36");
 
         //#region Adventure-API
-
-        try {
-            Class.forName("net.kyori.adventure.text.ComponentLike");
-            _logger.debug("Kyori is present, skipping loading it...");
-        }
-        catch (ClassNotFoundException ex) {
-            _logger.debug("Kyori is not present, loading it....");
-
-            // net.kyori:examination-api
-            libraryManager.loadLibrary(Library.builder()
-                    .groupId("net{}kyori")
-                    .artifactId("examination-api")
-                    .version("1.3.0")
-                    .build());
-
-            // net.kyori:examination-string
-            libraryManager.loadLibrary(Library.builder()
-                    .groupId("net{}kyori")
-                    .artifactId("examination-string")
-                    .version("1.3.0")
-                    .build());
-
-            // net.kyori:adventure-key
-            libraryManager.loadLibrary(Library.builder()
-                    .groupId("net{}kyori")
-                    .artifactId("adventure-key")
-                    .version("4.26.1")
-                    .build());
-
-            // net.kyori:adventure-api - Required for 1.8.8 support
-            libraryManager.loadLibrary(Library.builder()
-                    .groupId("net{}kyori")
-                    .artifactId("adventure-api")
-                    .version("4.26.1")
-                    .build());
-
-            // net.kyori:adventure-text-serializer-legacy - Required for 1.8.8 support
-            libraryManager.loadLibrary(Library.builder()
-                    .groupId("net{}kyori")
-                    .artifactId("adventure-text-serializer-legacy")
-                    .version("4.26.1")
-                    .build());
-
-            // net.kyori:adventure-text-minimessage - Required for 1.8.8 support
-            libraryManager.loadLibrary(Library.builder()
-                    .groupId("net{}kyori")
-                    .artifactId("adventure-text-minimessage")
-                    .version("4.26.1")
-                    .build());
-
-            // net.kyori:adventure-text-serializer-plain - Required for 1.8.8 support
-            libraryManager.loadLibrary(Library.builder()
-                    .groupId("net{}kyori")
-                    .artifactId("adventure-text-serializer-plain")
-                    .version("4.26.1")
-                    .build());
-
-            // net.kyori:adventure-text-serializer-gson - Required for 1.8.8 support
-            libraryManager.loadLibrary(Library.builder()
-                    .groupId("net{}kyori")
-                    .artifactId("adventure-text-serializer-gson")
-                    .version("4.26.1")
-                    .build());
-
-            // net.kyori:adventure-text-serializer-json - Required for 1.8.8 support
-            libraryManager.loadLibrary(Library.builder()
-                    .groupId("net{}kyori")
-                    .artifactId("adventure-text-serializer-json")
-                    .version("4.26.1")
-                    .build());
-
-            // net.kyori:option
-            libraryManager.loadLibrary(Library.builder()
-                    .groupId("net{}kyori")
-                    .artifactId("option")
-                    .version("1.1.0")
-                    .build());
-
-            // net.kyori:adventure-text-serializer-commons
-            libraryManager.loadLibrary(Library.builder()
-                    .groupId("net{}kyori")
-                    .artifactId("adventure-text-serializer-commons")
-                    .version("4.26.1")
-                    .build());
-        }
-
+        loadIfMissing("net.kyori.examination.Examinable", "net{}kyori", "examination-api", "1.3.0");
+        loadIfMissing("net.kyori.examination.string.StringExaminer", "net{}kyori", "examination-string", "1.3.0");
+        loadIfMissing("net.kyori.adventure.key.Key", "net{}kyori", "adventure-key", "4.26.1");
+        loadIfMissing("net.kyori.adventure.text.ComponentLike", "net{}kyori", "adventure-api", "4.26.1");
+        loadIfMissing("net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer", "net{}kyori", "adventure-text-serializer-legacy", "4.26.1");
+        loadIfMissing("net.kyori.adventure.text.minimessage.MiniMessage", "net{}kyori", "adventure-text-minimessage", "4.26.1");
+        loadIfMissing("net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer", "net{}kyori", "adventure-text-serializer-plain", "4.26.1");
+        loadIfMissing("net.kyori.adventure.text.serializer.gson.GsonComponentSerializer", "net{}kyori", "adventure-text-serializer-gson", "4.26.1");
+        loadIfMissing("net.kyori.adventure.text.serializer.json.JSONComponentSerializer", "net{}kyori", "adventure-text-serializer-json", "4.26.1");
+        loadIfMissing("net.kyori.option.Option", "net{}kyori", "option", "1.1.0");
+        loadIfMissing("net.kyori.adventure.text.serializer.commons.ComponentTreeConstants", "net{}kyori", "adventure-text-serializer-commons", "4.26.1");
         //#endregion
     }
 
@@ -573,5 +487,19 @@ public abstract class YggraPlugin<TConfig extends IYggraConfig> extends JavaPlug
             throw new RuntimeException("Unsupported Minecraft version: " + Bukkit.getBukkitVersion());
 
         return implClassName;
+    }
+
+    private void loadIfMissing(String className, String groupId, String artifactId, String version) {
+        try {
+            Class.forName(className);
+            _logger.debug(String.format("%s is present, skipping %s...", className, artifactId));
+        } catch (ClassNotFoundException ex) {
+            _logger.debug(String.format("%s is missing, loading %s:%s...", className, groupId, artifactId));
+            libraryManager.loadLibrary(Library.builder()
+                    .groupId(groupId)
+                    .artifactId(artifactId)
+                    .version(version)
+                    .build());
+        }
     }
 }
