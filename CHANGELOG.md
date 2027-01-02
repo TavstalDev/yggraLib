@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.5] - 2027-01-02
+
+Adds grouped database query criteria and fixes runtime library loading, cached deletes, GUI cleanup, and item enchantment access.
+
+### Added
+
+- **Query criteria grouping** - `QueryCriteriaGroup` and `EQueryLogic` for combining conditions with `AND` or `OR` within a group, plus `IRepository.findByCriteria(...)` and `IRepository.deleteByCriteria(...)` overloads accepting criteria groups (combined with `OR` across groups).
+
+### Changed
+
+- `QueryCondition` fields are now immutable with Lombok-generated getters.
+- Replaced JSpecify nullability annotations with JetBrains annotations in `YggraPlugin` and `ChatService_old`.
+- Consolidated repository query building, entity mapping, and cache key handling in `RepositoryBase`.
+
+### Fixed
+
+- Load only the missing Kyori and SLF4J artifacts individually at runtime instead of skipping all of them when one class is already present.
+- Cached repository deletes now return `false` when no rows match the criteria.
+- Handle GUI menu cleanup on inventory close by invoking `GuiBase.onClose(...)` and clearing the player's open-menu state.
+- Read and add item enchantments through `ItemMeta` in `ItemStackAccessor` implementations.
+
 ## [0.1.4] - 2026-12-15
 
 Improves database type mapping and fixes logging and library loading behavior.
@@ -102,7 +123,8 @@ Initial release.
 - **JitPack publishing** - The shaded `bootstrap` jar is published as `com.github.TavstalDev:yggraLib` for easy consumption from GitHub releases.
 - **Documentation and example** - Project README, Javadoc, MIT license, and a `test-plugin` module demonstrating the main features.
 
-[Unreleased]: https://github.com/TavstalDev/yggraLib/compare/v0.1.4...HEAD
+[Unreleased]: https://github.com/TavstalDev/yggraLib/compare/v0.1.5...HEAD
+[0.1.5]: https://github.com/TavstalDev/yggraLib/releases/tag/v0.1.5
 [0.1.4]: https://github.com/TavstalDev/yggraLib/releases/tag/v0.1.4
 [0.1.3]: https://github.com/TavstalDev/yggraLib/releases/tag/v0.1.3
 [0.1.2]: https://github.com/TavstalDev/yggraLib/releases/tag/v0.1.2
