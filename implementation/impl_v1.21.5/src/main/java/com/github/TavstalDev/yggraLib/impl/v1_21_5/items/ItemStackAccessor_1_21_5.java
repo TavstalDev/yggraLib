@@ -154,7 +154,8 @@ public class ItemStackAccessor_1_21_5 implements IItemStackAccessor {
     @Override
     public Map<String, Integer> getEnchants(ItemStack itemStack) {
         Map<String, Integer> enchantments = new HashMap<>();
-        for (Map.Entry<Enchantment, Integer> entry : itemStack.getEnchantments().entrySet())
+        ItemMeta meta = itemStack.getItemMeta();
+        for (Map.Entry<Enchantment, Integer> entry : meta.getEnchants().entrySet())
             enchantments.put(entry.getKey().getKey().asString(), entry.getValue());
         return enchantments;
     }
@@ -165,7 +166,9 @@ public class ItemStackAccessor_1_21_5 implements IItemStackAccessor {
         Enchantment enchantment = registryAccessor.getEnchantment(name);
         if (enchantment == null)
             return;
-        itemStack.addEnchantment(enchantment, level);
+        ItemMeta meta = itemStack.getItemMeta();
+        meta.addEnchant(enchantment, level, true);
+        itemStack.setItemMeta(meta);
     }
 
     /** {@inheritDoc} */
